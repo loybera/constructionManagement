@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Obras · Metatron</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo de obra, directa y robusta, como una planilla de capataz bien hecha
+   IDEA: el parte diario de obra: quién está, qué se avanzó, qué llegó, qué se gastó
+   PICTURE: la propia app; en fichaje, un radar de la obra con el radio permitido y tu posición
+   COLOUR and TYPE: hormigón claro, panel blanco, ladrillo #c4441c de acento, acero azul de apoyo; Archivo
+   LAYOUT: barra oscura con "ver como", pestañas, contenido en tarjetas y tablas de hasta 1240px */
+:root{color-scheme:light dark;--bg:light-dark(#eceae5,#141517);--pan:light-dark(#fff,#1f2124);--ink:light-dark(#1c1d1f,#ecebe7);--mut:light-dark(#615f5a,#a5a39d);--line:light-dark(#dcd8d0,#34373c);--soft:light-dark(#f4f2ee,#191b1e);--acc:#c4441c;--acc2:light-dark(#2a5470,#82b3d6);--ok:light-dark(#2b7749,#62c68c);--warn:light-dark(#9a600c,#e6ad4f);--bad:light-dark(#b3261e,#ff8d84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:#1e2023;color:#f1efea;padding:12px max(4vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px;margin-right:auto}
+.brand small{display:block;font-weight:400;font-size:13px;color:#b9b6ae}
+.brand img{display:block;height:40px;width:auto}.logo-c{display:none!important}
+.brand .sep{border-left:1px solid #474b51;padding-left:14px;font-size:17px}
+@media print{.top{background:#fff!important;color:#061F67;border-bottom:2px solid #061F67}.logo-w{display:none!important}.logo-c{display:block!important}.brand .sep{border-color:#c9cde0}.brand small{color:#555}.who,nav,.foot button,#toast{display:none!important}body{background:#fff}}
+@media(max-width:480px){.brand img{height:30px}.brand .sep{display:none}}
+.who{display:flex;gap:8px;align-items:center;font-size:14px;color:#cfccc4}
+.who select{background:#2c2f33;border:1px solid #474b51;border-radius:8px;padding:8px 10px;min-height:44px;color:#fff;max-width:260px}
+nav{background:#1e2023;padding:0 max(4vw,16px);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5}
+nav button{flex:none;background:none;border:0;color:#bdbab2;padding:12px 14px;min-height:46px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500}
+nav button.on{color:#fff;border-color:var(--acc)}
+nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nb{display:inline-block;background:var(--acc);color:#fff;border-radius:10px;font-size:12px;padding:0 6px;margin-left:6px;line-height:18px}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px;font-weight:800}
+h3{margin:0;font-size:18px}h4{margin:18px 0 8px;font-size:15px}
+.sub{color:var(--mut);margin:0 0 20px}
+.head{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.head .sub{margin:0}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);margin-top:16px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;text-align:left}
+.kpi b{display:block;font-size:clamp(24px,3vw,30px);font-weight:800;line-height:1.15}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.alert b{color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0d1f14)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--soft);border:1px solid var(--line);white-space:nowrap;margin:2px 2px 2px 0}
+.chip.ok{color:var(--ok);border-color:currentColor}.chip.warn{color:var(--warn);border-color:currentColor}.chip.bad{color:var(--bad);border-color:currentColor}.chip.info{color:var(--acc2);border-color:currentColor}
+.bar{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;background:var(--acc2)}.bar i.c{background:var(--acc)}
+.lbl{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);gap:8px}
+.lbl b{color:var(--ink);font-weight:600;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tw{background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mut{color:var(--mut);font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--pan);padding:8px 14px;min-height:42px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.list>*+*{border-top:1px solid var(--line)}
+.li{padding:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.li .grow{flex:1 1 220px}
+.thumb{width:56px;height:56px;border-radius:8px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;flex:none;overflow:hidden;cursor:pointer;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.money{font-weight:800;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.fich{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:start}
+@media(max-width:700px){.fich{grid-template-columns:minmax(0,1fr)}}
+.radar{width:100%;max-width:300px;display:block;margin:0 auto}
+.big{width:100%;min-height:64px;font-size:20px;border-radius:12px;margin-top:14px}
+.msg{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--soft);border-left:4px solid var(--acc2);font-size:15px}
+.msg.bad{border-color:var(--bad)}.msg.ok{border-color:var(--ok)}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+label input:not([type=checkbox]):not([type=radio]),label select,label textarea,.inp{display:block;width:100%;margin-top:4px;padding:9px 11px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;padding:6px 0;min-height:40px}
+label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 0;padding:8px 12px}
+legend{font-size:14px;color:var(--mut);padding:0 4px}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.full{grid-column:1/-1}
+#ov{position:fixed;inset:0;background:rgba(10,10,12,.55);display:grid;place-items:center;padding:16px;z-index:20}
+#ov[hidden]{display:none}
+.modal{background:var(--pan);border-radius:12px;width:min(640px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border:1px solid var(--line)}
+.modal header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .mb{padding:16px 18px;overflow:auto}
+.modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.x{background:none;border:0;font-size:28px;line-height:1;cursor:pointer;width:44px;height:44px}
+.itm{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.days{display:flex;gap:4px}.days i{width:22px;height:22px;border-radius:5px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-style:normal;display:grid;place-items:center;color:var(--mut)}
+.days i.y{background:var(--acc2);border-color:var(--acc2);color:light-dark(#fff,#0c1a24)}
+.back{background:none;border:0;color:var(--acc2);cursor:pointer;padding:8px 0;font-weight:600;min-height:44px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:#1e2023;color:#fff;padding:12px 18px;border-radius:10px;z-index:30;transition:transform .25s;max-width:calc(100% - 32px)}
+#toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+foot{display:block}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 30px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.foot button{background:none;border:0;color:var(--acc2);cursor:pointer;font-size:13px;min-height:44px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img class="logo-w" src="data:image/png;base64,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" alt="Metatron" width="188" height="40">
+    <img class="logo-c" src="data:image/png;base64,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" alt="Metatron" width="188" height="40">
+    <div class="sep">Gestión de obras<small>Demo con datos de ejemplo</small></div>
+  </div>
+  <label class="who" for="who">Ver como <select id="who"></select></label>
+</header>
+<nav id="nav" aria-label="Secciones"></nav>
+<main id="main"></main>
+<div class="foot"><span>Prototipo para Metatron · obras y personas de ejemplo · Y300K División Procesos</span><button data-act="reset">Restablecer datos de ejemplo</button></div>
+<div id="ov" hidden></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const NF=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
+const ars=n=>NF.format(n||0);
+const DAY=864e5;
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const monday=(off=0)=>{const d=today0();d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d};
+const fdate=s=>new Date(typeof s==='string'&&s.length===10?s+'T12:00':s).toLocaleDateString('es-AR',{day:'2-digit',month:'short'});
+const ftime=ts=>new Date(ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+const KEY='cimientos-demo-v2';
+const CATS=['Materiales','Servicios','Fletes','Herramientas','Otros'];
+const HEST=['En obra','Faltante','En reparación'];
+
+function seed(){
+  const t=today0(),d=n=>iso(t.getTime()+n*DAY);
+  const S={obras:[
+    {id:'o1',nombre:'Edificio Las Heras 2150',dir:'Av. Las Heras 2150, Palermo, CABA',lat:-34.5862,lng:-58.3991,radio:150,presupuesto:185000000,previo:78400000},
+    {id:'o2',nombre:'Casa Martínez',dir:'34°21\'44.1"S 58°53\'53.4"W',lat:-34.362250,lng:-58.898167,radio:200,presupuesto:64000000,previo:21900000},
+    {id:'o3',nombre:'Local Av. Rivadavia 5400',dir:'Av. Rivadavia 5400, Caballito, CABA',lat:-34.6232,lng:-58.4401,radio:100,presupuesto:28500000,previo:6200000}],
+  personas:[
+    {id:'p1',nombre:'Ramón Gutiérrez',rol:'Supervisor',jornal:68000,tel:'11 5832-4410',obras:['o1','o3'],dni:'25.904.318',cuil:'20-25904318-6',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778120',venc:d(140)},arch:{dni:'ok',cuil:'ok',seg:'ok'}},
+    {id:'p2',nombre:'Julio Benítez',rol:'Albañil',jornal:52000,tel:'11 6620-1187',obras:['o1'],dni:'31.226.540',cuil:'20-31226540-3',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778121',venc:d(210)},arch:{dni:'ok',cuil:'ok',seg:'ok'}},
+    {id:'p3',nombre:'Marcos Leiva',rol:'Albañil',jornal:52000,tel:'11 4419-0032',obras:['o1'],dni:'33.871.902',cuil:'20-33871902-1',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778122',venc:d(12)},arch:{dni:'ok',cuil:'ok',seg:'ok'}},
+    {id:'p4',nombre:'Cristian Ojeda',rol:'Ayudante',jornal:41000,tel:'11 3390-7765',obras:['o1','o3'],dni:'40.115.267',cuil:'20-40115267-8',seg:{tipo:'Accidentes personales',comp:'Litoral Seguros',pol:'LS-55190',venc:d(-1)},arch:{dni:'ok',cuil:'ok',seg:''}},
+    {id:'p5',nombre:'Héctor Paz',rol:'Albañil',jornal:52000,tel:'11 5021-8843',obras:['o2'],dni:'29.660.481',cuil:'20-29660481-5',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778125',venc:d(90)},arch:{dni:'',cuil:'ok',seg:'ok'}},
+    {id:'p6',nombre:'Silvia Romero',rol:'Supervisor',jornal:68000,tel:'11 6744-2290',obras:['o2'],dni:'27.338.115',cuil:'27-27338115-2',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778126',venc:d(300)},arch:{dni:'ok',cuil:'ok',seg:'ok'}},
+    {id:'p7',nombre:'Diego Acuña',rol:'Albañil',jornal:52000,tel:'11 2208-6614',obras:['o3'],dni:'35.402.776',cuil:'20-35402776-9',seg:{tipo:'ART',comp:'Andina ART',pol:'AN-778127',venc:d(60)},arch:{dni:'ok',cuil:'ok',seg:'ok'}}],
+  fichajes:[],pagos:[],
+  tareas:[
+    {id:'t1',oid:'o1',titulo:'Hormigonado losa 4° piso',pid:'p2',avance:60,vence:d(4)},
+    {id:'t2',oid:'o1',titulo:'Mampostería 3° piso',pid:'p3',avance:85,vence:d(2)},
+    {id:'t3',oid:'o1',titulo:'Cañerías sanitarias 2° piso',pid:'p4',avance:30,vence:d(9)},
+    {id:'t4',oid:'o1',titulo:'Revoque grueso fachada',pid:'p3',avance:0,vence:d(20)},
+    {id:'t5',oid:'o2',titulo:'Contrapiso planta baja',pid:'p5',avance:100,vence:d(-3)},
+    {id:'t6',oid:'o2',titulo:'Colocación de aberturas',pid:'p5',avance:40,vence:d(6)},
+    {id:'t7',oid:'o2',titulo:'Impermeabilización terraza',pid:'p5',avance:10,vence:d(14)},
+    {id:'t8',oid:'o3',titulo:'Demolición tabiques interiores',pid:'p7',avance:100,vence:d(-8)},
+    {id:'t9',oid:'o3',titulo:'Cielorraso de placa de yeso',pid:'p7',avance:55,vence:d(3)},
+    {id:'t10',oid:'o3',titulo:'Piso porcelanato salón',pid:'p4',avance:0,vence:d(12)}],
+  gastos:[
+    {id:'g1',oid:'o1',tipo:'Factura A',cat:'Materiales',prov:'Corralón El Puente',nro:'0003-00004521',fecha:d(-6),monto:2845000,por:'p1',estado:'aprobado',aprob:'admin'},
+    {id:'g2',oid:'o1',tipo:'Factura A',cat:'Materiales',prov:'Hormigonera Mixer Sur',nro:'0001-00018877',fecha:d(-9),monto:4980000,por:'p1',estado:'pagado',aprob:'admin'},
+    {id:'g3',oid:'o1',tipo:'Ticket',cat:'Otros',prov:'Ferretería Lavalle',nro:'T-88412',fecha:d(-1),monto:38500,por:'p2',estado:'pendiente'},
+    {id:'g4',oid:'o2',tipo:'Factura B',cat:'Fletes',prov:'Fletes Tigre',nro:'0002-00000931',fecha:d(-2),monto:185000,por:'p6',estado:'pendiente'},
+    {id:'g5',oid:'o3',tipo:'Factura A',cat:'Materiales',prov:'Placas Center',nro:'0005-00012003',fecha:d(-5),monto:1210000,por:'p1',estado:'aprobado',aprob:'p1'},
+    {id:'g6',oid:'o2',tipo:'Factura A',cat:'Materiales',prov:'Aberturas del Delta',nro:'0001-00002210',fecha:d(-12),monto:6350000,por:'p6',estado:'pagado',aprob:'admin'},
+    {id:'g7',oid:'o3',tipo:'Ticket',cat:'Herramientas',prov:'Ferretería Rivadavia',nro:'T-30019',fecha:d(-4),monto:92300,por:'p7',estado:'rechazado',motivo:'El ticket no tiene CUIT del comercio'},
+    {id:'g8',oid:'o1',tipo:'Factura C',cat:'Servicios',prov:'Volquetes Norte',nro:'0001-00000412',fecha:d(0),monto:420000,por:'p1',estado:'pendiente'}],
+  entregas:[
+    {id:'e1',oid:'o1',prov:'Corralón El Puente',fecha:d(0),estado:'pendiente',items:[{cant:120,u:'bolsas',desc:'Cemento portland 50 kg'},{cant:8000,u:'u',desc:'Ladrillo hueco 12x18x33'},{cant:6,u:'m³',desc:'Arena gruesa'},{cant:40,u:'barras',desc:'Hierro aletado 8 mm'}]},
+    {id:'e2',oid:'o2',prov:'Aberturas del Delta',fecha:d(-3),estado:'parcial',recPor:'p6',recTs:t.getTime()-3*DAY+36e6,obs:'Falta la puerta balcón, el proveedor la entrega la semana próxima',items:[{cant:6,u:'u',desc:'Ventana aluminio 150x110',ok:true,rc:6},{cant:1,u:'u',desc:'Puerta balcón 180x210',ok:false,rc:0},{cant:3,u:'u',desc:'Puerta placa interior',ok:true,rc:3}]},
+    {id:'e3',oid:'o3',prov:'Placas Center',fecha:d(-5),estado:'recibido',recPor:'p1',recTs:t.getTime()-5*DAY+40e6,obs:'',items:[{cant:60,u:'u',desc:'Placa de yeso 12,5 mm',ok:true,rc:60},{cant:120,u:'u',desc:'Perfil montante 70 mm',ok:true,rc:120}]},
+    {id:'e4',oid:'o1',prov:'Sanitarios Avellaneda',fecha:d(2),estado:'pendiente',items:[{cant:30,u:'tiras',desc:'Caño PP 3/4"'},{cant:4,u:'u',desc:'Inodoro largo con mochila'}]}],
+  herramientas:[
+    {id:'h1',oid:'o1',nombre:'Hormigonera 150 L',cod:'HO-01',estado:'En obra',check:t.getTime()-2*DAY,por:'p1'},
+    {id:'h2',oid:'o1',nombre:'Amoladora 9"',cod:'AM-03',estado:'En obra',check:t.getTime()-2*DAY,por:'p1'},
+    {id:'h3',oid:'o1',nombre:'Andamio tubular (10 cuerpos)',cod:'AN-01',estado:'En obra',check:t.getTime()-2*DAY,por:'p1'},
+    {id:'h4',oid:'o3',nombre:'Martillo demoledor',cod:'MD-02',estado:'En reparación',check:t.getTime()-6*DAY,por:'p1'},
+    {id:'h5',oid:'o2',nombre:'Nivel láser',cod:'NL-01',estado:'En obra',check:t.getTime()-1*DAY,por:'p6'},
+    {id:'h6',oid:'o3',nombre:'Taladro percutor',cod:'TA-04',estado:'En obra',check:t.getTime()-6*DAY,por:'p1'},
+    {id:'h7',oid:'o3',nombre:'Cortadora de cerámica',cod:'CC-02',estado:'Faltante',check:t.getTime()-6*DAY,por:'p1'},
+    {id:'h8',oid:'o2',nombre:'Carretillas (3)',cod:'CA-01',estado:'En obra',check:t.getTime()-1*DAY,por:'p6'}]};
+  const ob=S.obras;const now=Date.now();
+  [-1,0].forEach(w=>{const m=monday(w);for(let i=0;i<6;i++){const day=new Date(m.getTime()+i*DAY);if(day>t)continue;const isToday=iso(day)===iso(t);
+    S.personas.forEach((p,j)=>{if((j*7+i*3+(w+2))%11===0&&!isToday)return;if(i===5&&j%2)return;
+      if(isToday&&['p2','p4'].includes(p.id))return;
+      const oid=p.obras[i%p.obras.length],o=ob.find(x=>x.id===oid);
+      const tin=day.getTime()+(7*60+38+((j*13+i*7)%22))*6e4;if(tin>now)return;
+      S.fichajes.push({id:uid(),pid:p.id,oid,tipo:'in',ts:tin,dist:18+((j*31+i*17)%70)});
+      if(!isToday){const tout=day.getTime()+((i===5?12:17)*60+((j*11+i*5)%20))*6e4;S.fichajes.push({id:uid(),pid:p.id,oid,tipo:'out',ts:tout,dist:12+((j*19+i*23)%60)})}})}});
+  weekCalcFor(S,-1).forEach(r=>{if(r.p.id!=='p7')S.pagos.push({id:uid(),pid:r.p.id,sem:r.sem,monto:r.monto,porObra:r.porObra,ts:monday(0).getTime()-DAY*2+5e7})});
+  return S;
+}
+function weekCalcFor(S,off){
+  const d0=monday(off),d1=d0.getTime()+7*DAY,sem=iso(d0);
+  return S.personas.map(p=>{
+    const fs=S.fichajes.filter(f=>f.pid===p.id&&f.ts>=d0.getTime()&&f.ts<d1).sort((a,b)=>a.ts-b.ts);
+    const dias={};let ms=0,tin=null;
+    fs.forEach(f=>{const k=iso(f.ts);if(f.tipo==='in'){if(!dias[k])dias[k]=f.oid;tin=f.ts}else if(tin){ms+=f.ts-tin;tin=null}});
+    const n=Object.keys(dias).length,porObra={};
+    Object.values(dias).forEach(o=>porObra[o]=(porObra[o]||0)+p.jornal);
+    return{p,dias,n,hs:ms/36e5,monto:n*p.jornal,porObra,pago:S.pagos.find(x=>x.pid===p.id&&x.sem===sem),sem,d0};
+  }).filter(r=>r.n>0||r.pago);
+}
+
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.obras)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=JSON.parse(JSON.stringify(S));c.gastos.forEach(g=>{if(g.img)g.img='ok'});c.personas.forEach(p=>{for(const k in p.arch)if(p.arch[k]&&p.arch[k].length>20)p.arch[k]='ok'});localStorage.setItem(KEY,JSON.stringify(c))}catch(e2){}}};
+const U={who:'admin',view:'panel',obra:null,gTab:'pendiente',eTab:'pendiente',week:0,geo:'in',pos:null,msg:null,fObra:'',fPid:'p2',tObra:'',hObra:''};
+
+const per=id=>S.personas.find(p=>p.id===id);
+const obra=id=>S.obras.find(o=>o.id===id);
+const nom=id=>id==='admin'?'Administración':(per(id)?.nombre||'—');
+const me=()=>U.who==='admin'?null:per(U.who);
+const role=()=>U.who==='admin'?'admin':(me()?.rol==='Supervisor'?'sup':'alb');
+const visObras=()=>role()==='admin'?S.obras:S.obras.filter(o=>me().obras.includes(o.id));
+const visIds=()=>visObras().map(o=>o.id);
+const weekCalc=off=>weekCalcFor(S,off);
+const avance=oid=>{const t=S.tareas.filter(x=>x.oid===oid);return t.length?Math.round(t.reduce((a,x)=>a+x.avance,0)/t.length):0};
+function costo(oid){const g=S.gastos.filter(x=>x.oid===oid&&(x.estado==='aprobado'||x.estado==='pagado'));const gs=g.reduce((a,x)=>a+x.monto,0);const mo=S.pagos.reduce((a,x)=>a+(x.porObra[oid]||0),0);const o=obra(oid);return{g,gs,mo,previo:o.previo||0,total:gs+mo+(o.previo||0)}}
+function estadoHoy(pid){const k=iso(Date.now());const f=S.fichajes.filter(x=>x.pid===pid&&iso(x.ts)===k).sort((a,b)=>a.ts-b.ts);return f[f.length-1]||null}
+const presentes=()=>S.personas.map(p=>estadoHoy(p.id)).filter(f=>f&&f.tipo==='in');
+function docIssues(p){const r=[],t=iso(Date.now());const v=p.seg?.venc;
+  if(!v)r.push(['bad','Sin seguro cargado']);else if(v<t)r.push(['bad','Seguro vencido']);else{const dd=Math.round((new Date(v+'T12:00')-today0())/DAY);if(dd<=30)r.push(['warn','Seguro vence en '+dd+' días'])}
+  if(!p.dni||!p.arch?.dni)r.push(['warn','Falta foto DNI']);if(!p.cuil||!p.arch?.cuil)r.push(['warn','Falta constancia CUIL']);if(v&&!p.arch?.seg)r.push(['warn','Falta póliza']);return r}
+const segVencido=p=>!p.seg?.venc||p.seg.venc<iso(Date.now());
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2800)}
+const bar=(pct,c)=>`<div class="bar"><i class="${c||''}" style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>`;
+const chipEst={pendiente:['warn','Por aprobar'],aprobado:['info','Aprobado · a pagar'],pagado:['ok','Pagado'],rechazado:['bad','Rechazado']};
+const isImg=v=>typeof v==='string'&&v.startsWith('data:image');
+const fileState=v=>v?`<span class="chip ok">cargado</span>${isImg(v)?' ':''}`:`<span class="chip bad">falta</span>`;
+function readFile(f){return new Promise(res=>{if(!f||!f.size)return res(null);if(f.type.startsWith('image/')&&f.size<4e6){const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('ok');r.readAsDataURL(f)}else res('file:'+f.name)})}
+
+const NAV=[['panel','Panel',['admin','sup']],['obras','Obras',['admin','sup']],['personal','Personal',['admin']],['fichar','Fichaje',['admin','sup','alb']],['tareas','Tareas',['admin','sup','alb']],['gastos','Facturas y tickets',['admin','sup','alb']],['jornales','Jornales',['admin']],['entregas','Proveedores',['admin','sup']],['herramientas','Herramientas',['admin','sup']],['docs','Mis documentos',['sup','alb']]];
+function badge(k){const ids=visIds();let n=0;
+  if(k==='gastos'&&role()!=='alb')n=S.gastos.filter(g=>g.estado==='pendiente'&&ids.includes(g.oid)).length+(role()==='admin'?S.gastos.filter(g=>g.estado==='aprobado').length:0);
+  if(k==='entregas')n=S.entregas.filter(e=>e.estado==='pendiente'&&ids.includes(e.oid)&&e.fecha<=iso(Date.now())).length;
+  if(k==='personal')n=S.personas.filter(p=>docIssues(p).some(x=>x[0]==='bad')).length;
+  if(k==='docs')n=docIssues(me()).length;
+  if(k==='jornales')n=weekCalc(-1).filter(r=>!r.pago).length;
+  return n?`<span class="nb">${n}</span>`:''}
+
+function modal(title,body,onOk,ok='Guardar'){
+  $('#ov').innerHTML=`<form class="modal" id="mf" novalidate><header><h3>${esc(title)}</h3><button type="button" class="x" data-act="close" aria-label="Cerrar">×</button></header><div class="mb">${body}</div>${onOk?`<footer><button type="button" class="btn ghost" data-act="close">Cancelar</button><button class="btn pri">${ok}</button></footer>`:''}</form>`;
+  $('#ov').hidden=false;const f=$('#mf');const first=f.querySelector('.mb input,.mb select');first&&first.focus();
+  f.onsubmit=async e=>{e.preventDefault();const r=await onOk(new FormData(f),f);if(r!==false){closeM();save();render()}};
+}
+const closeM=()=>{$('#ov').hidden=true;$('#ov').innerHTML=''};
+const obraOpts=(list,sel)=>list.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${esc(o.nombre)}</option>`).join('');
+
+/* ---------- VISTAS ---------- */
+const V={};
+V.panel=()=>{
+  const obs=visObras(),ids=visIds(),r=role();
+  const pres=presentes().filter(f=>ids.includes(f.oid));
+  const pend=S.gastos.filter(g=>g.estado==='pendiente'&&ids.includes(g.oid));
+  const ent=S.entregas.filter(e=>e.estado==='pendiente'&&ids.includes(e.oid));
+  const entHoy=ent.filter(e=>e.fecha<=iso(Date.now()));
+  const gente=S.personas.filter(p=>p.obras.some(o=>ids.includes(o)));
+  const alerts=gente.map(p=>[p,docIssues(p)]).filter(x=>x[1].length);
+  const wk=weekCalc(0),wkTot=wk.filter(x=>!x.pago).reduce((a,x)=>a+x.monto,0);
+  return `<div class="head"><div><h1>${pres.length} personas trabajando ahora en ${new Set(pres.map(f=>f.oid)).size} obras</h1><p class="sub">${new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})} · ${r==='admin'?'todas las obras':'tus obras'}</p></div></div>
+  <div class="kpis">
+   <button class="kpi ${pend.length?'alert':''}" data-act="nav" data-id="gastos"><b>${pend.length}</b><span>comprobantes por aprobar · ${ars(pend.reduce((a,g)=>a+g.monto,0))}</span></button>
+   <button class="kpi ${entHoy.length?'alert':''}" data-act="nav" data-id="entregas"><b>${entHoy.length}</b><span>entregas de proveedores esperadas hoy</span></button>
+   ${r==='admin'?`<button class="kpi" data-act="nav" data-id="jornales"><b>${ars(wkTot)}</b><span>jornales acumulados esta semana</span></button>`:''}
+   <button class="kpi ${alerts.some(a=>a[1].some(x=>x[0]==='bad'))?'alert':''}" data-act="nav" data-id="${r==='admin'?'personal':'fichar'}"><b>${alerts.length}</b><span>personas con documentación incompleta o vencida</span></button>
+  </div>
+  <div class="cols">
+   <section class="card"><h2>Obras</h2><div class="list">${obs.map(o=>{const c=costo(o.id),a=avance(o.id);const pr=pres.filter(f=>f.oid===o.id).length;return `<div class="li" style="display:block;cursor:pointer" data-act="obra" data-id="${o.id}">
+     <div class="lbl"><b style="font-size:16px">${esc(o.nombre)}</b><span>${pr} en obra</span></div>
+     <div class="lbl" style="margin-top:6px"><span>Avance</span><b>${a}%</b></div>${bar(a)}
+     <div class="lbl"><span>Costo ${ars(c.total)} de ${ars(o.presupuesto)}</span><b>${Math.round(c.total/o.presupuesto*100)}%</b></div>${bar(c.total/o.presupuesto*100,'c')}</div>`}).join('')}</div></section>
+   <section class="card"><h2>Alertas</h2><div class="list">
+     ${entHoy.map(e=>`<div class="li"><span class="chip warn">Entrega</span><div class="grow">${esc(e.prov)} → ${esc(obra(e.oid).nombre)}<div class="mut">${e.items.length} ítems para controlar al recibir</div></div></div>`).join('')}
+     ${alerts.map(([p,is])=>`<div class="li"><span class="chip ${is.some(x=>x[0]==='bad')?'bad':'warn'}">Docs</span><div class="grow">${esc(p.nombre)}<div class="mut">${is.map(x=>x[1]).join(' · ')}</div></div></div>`).join('')}
+     ${S.herramientas.filter(h=>h.estado==='Faltante'&&ids.includes(h.oid)).map(h=>`<div class="li"><span class="chip bad">Herramienta</span><div class="grow">${esc(h.nombre)} faltante<div class="mut">${esc(obra(h.oid).nombre)}</div></div></div>`).join('')}
+   </div></section>
+  </div>`};
+
+V.obras=()=>`<div class="head"><div><h1>Obras</h1><p class="sub">${visObras().length} obras activas</p></div>${role()==='admin'?'<button class="btn pri" data-act="obraForm">+ Nueva obra</button>':''}</div>
+ <div class="grid">${visObras().map(o=>{const c=costo(o.id),a=avance(o.id),eq=S.personas.filter(p=>p.obras.includes(o.id));const pr=presentes().filter(f=>f.oid===o.id).length;
+  return `<article class="card"><h3>${esc(o.nombre)}</h3><p class="mut" style="margin:2px 0 12px">${esc(o.dir)}</p>
+  <div class="lbl"><span>Avance</span><b>${a}%</b></div>${bar(a)}
+  <div class="lbl" style="margin-top:8px"><span>Costo vs presupuesto</span><b>${Math.round(c.total/o.presupuesto*100)}%</b></div>${bar(c.total/o.presupuesto*100,'c')}
+  <div class="lbl"><span>${ars(c.total)}</span><span>${ars(o.presupuesto)}</span></div>
+  <div class="row" style="margin-top:12px"><span class="chip">${eq.length} personas</span><span class="chip ${pr?'ok':''}">${pr} en obra ahora</span><span class="chip">Radio ${o.radio} m</span></div>
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-act="obra" data-id="${o.id}">Ver obra</button></div></article>`}).join('')}</div>`;
+
+V.obra=()=>{const o=obra(U.obra);if(!o){U.view='obras';return V.obras()}
+  const c=costo(o.id),a=avance(o.id),eq=S.personas.filter(p=>p.obras.includes(o.id)),r=role();
+  const porCat=CATS.map(k=>[k,c.g.filter(g=>g.cat===k).reduce((s,g)=>s+g.monto,0)]).concat([['Mano de obra (jornales pagados)',c.mo],['Costos previos',c.previo]]).filter(x=>x[1]>0);
+  const mx=Math.max(...porCat.map(x=>x[1]),1);
+  return `<button class="back" data-act="nav" data-id="obras">← Obras</button>
+  <div class="head"><div><h1>${esc(o.nombre)}</h1><p class="sub">${esc(o.dir)} · fichaje habilitado a ${o.radio} m de ${o.lat.toFixed(4)}, ${o.lng.toFixed(4)}</p></div>${r==='admin'?`<div class="row"><button class="btn" data-act="obraForm" data-id="${o.id}">Editar obra</button><button class="btn" data-act="asignar" data-id="${o.id}">Asignar personal</button></div>`:''}</div>
+  <div class="kpis"><div class="kpi"><b>${a}%</b><span>avance promedio de tareas</span></div><div class="kpi"><b>${ars(c.total)}</b><span>costo cargado · ${Math.round(c.total/o.presupuesto*100)}% de ${ars(o.presupuesto)}</span></div><div class="kpi"><b>${ars(o.presupuesto-c.total)}</b><span>saldo de presupuesto</span></div></div>
+  <div class="cols">
+   <section class="card"><h2>Costos imputados</h2>${porCat.map(([k,v])=>`<div class="lbl" style="margin-top:8px"><span>${k}</span><b>${ars(v)}</b></div>${bar(v/mx*100,k.startsWith('Mano')?'':'c')}`).join('')}
+    <h4>Comprobantes aprobados</h4><div class="list">${c.g.map(g=>`<div class="li"><div class="grow">${esc(g.prov)}<div class="mut">${esc(g.tipo)} ${esc(g.nro)} · ${fdate(g.fecha)} · ${chipEst[g.estado][1]}</div></div><span class="money">${ars(g.monto)}</span></div>`).join('')||'<p class="mut">Sin comprobantes aprobados.</p>'}</div></section>
+   <section class="card"><h2>Equipo</h2><div class="list">${eq.map(p=>{const f=estadoHoy(p.id);const aqui=f&&f.tipo==='in'&&f.oid===o.id;return `<div class="li"><div class="grow">${esc(p.nombre)}<div class="mut">${p.rol}</div></div><span class="chip ${aqui?'ok':''}">${aqui?'En obra desde '+ftime(f.ts):f&&f.tipo==='out'&&f.oid===o.id?'Salió '+ftime(f.ts):'Sin fichar hoy'}</span></div>`}).join('')}</div>
+    <h4>Tareas</h4>${S.tareas.filter(t=>t.oid===o.id).map(t=>`<div class="lbl" style="margin-top:6px"><span>${esc(t.titulo)} · ${esc(nom(t.pid))}</span><b>${t.avance}%</b></div>${bar(t.avance)}`).join('')}
+    <h4>Entregas</h4><div class="list">${S.entregas.filter(e=>e.oid===o.id).map(e=>`<div class="li"><div class="grow">${esc(e.prov)}<div class="mut">${fdate(e.fecha)} · ${e.items.length} ítems</div></div>${entChip(e)}</div>`).join('')}</div>
+    <h4>Herramientas</h4>${S.herramientas.filter(h=>h.oid===o.id).map(h=>`<span class="chip ${h.estado==='En obra'?'':h.estado==='Faltante'?'bad':'warn'}">${esc(h.nombre)} · ${h.estado}</span>`).join('')}
+   </section></div>`};
+
+V.personal=()=>`<div class="head"><div><h1>Personal</h1><p class="sub">${S.personas.length} personas · legajo con DNI, CUIL y seguro de cada uno</p></div><button class="btn pri" data-act="persona">+ Agregar persona</button></div>
+ <div class="tw"><table class="stack"><thead><tr><th>Nombre</th><th>Rol</th><th>Obras</th><th class="n">Jornal</th><th>Documentación</th><th></th></tr></thead><tbody>
+ ${S.personas.map(p=>{const is=docIssues(p);return `<tr><td><b>${esc(p.nombre)}</b><div class="mut">CUIL ${esc(p.cuil||'—')}</div></td><td>${esc(p.rol)}</td><td>${p.obras.map(o=>`<span class="chip">${esc(obra(o)?.nombre||'')}</span>`).join('')||'<span class="mut">Sin asignar</span>'}</td><td class="n">${ars(p.jornal)}</td><td>${is.length?is.map(x=>`<span class="chip ${x[0]}">${x[1]}</span>`).join(''):'<span class="chip ok">Completa</span>'}${p.seg?.venc?`<div class="mut">${esc(p.seg.tipo)} · vence ${fdate(p.seg.venc)}</div>`:''}</td><td><button class="btn sm" data-act="persona" data-id="${p.id}">Editar legajo</button></td></tr>`}).join('')}
+ </tbody></table></div>`;
+
+function pForm(p,full){const s=p.seg||{},a=p.arch||{};
+  return `${full?`<div class="g2"><label>Nombre y apellido<input name="nombre" required value="${esc(p.nombre)}"></label><label>Rol<select name="rol">${['Albañil','Ayudante','Oficial','Supervisor'].map(x=>`<option ${p.rol===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Jornal diario ($)<input name="jornal" type="number" min="0" step="500" value="${p.jornal||''}"></label><label>Teléfono<input name="tel" value="${esc(p.tel)}" inputmode="tel"></label></div>
+  <fieldset><legend>Obras asignadas</legend>${S.obras.map(o=>`<label class="ck"><input type="checkbox" name="obras" value="${o.id}" ${p.obras?.includes(o.id)?'checked':''}> ${esc(o.nombre)}</label>`).join('')}</fieldset>`:''}
+  <h4>Identificación</h4><div class="g2"><label>DNI<input name="dni" value="${esc(p.dni)}" inputmode="numeric"></label><label>Foto del DNI ${fileState(a.dni)}<input type="file" name="f_dni" accept="image/*,application/pdf"></label>
+  <label>CUIL<input name="cuil" value="${esc(p.cuil)}" placeholder="20-12345678-9"></label><label>Constancia de CUIL ${fileState(a.cuil)}<input type="file" name="f_cuil" accept="image/*,application/pdf"></label></div>
+  <h4>Seguro de trabajo</h4><div class="g2"><label>Tipo<select name="segtipo">${['ART','Accidentes personales'].map(x=>`<option ${s.tipo===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Aseguradora<input name="segcomp" value="${esc(s.comp)}"></label>
+  <label>N° de póliza<input name="segpol" value="${esc(s.pol)}"></label><label>Vencimiento<input type="date" name="segvenc" value="${esc(s.venc)}"></label>
+  <label class="full">Póliza o certificado de cobertura ${fileState(a.seg)}<input type="file" name="f_seg" accept="image/*,application/pdf"></label></div>`}
+async function applyP(p,fd,full){
+  if(full){p.nombre=fd.get('nombre').trim()||p.nombre||'Sin nombre';p.rol=fd.get('rol');p.jornal=+fd.get('jornal')||0;p.tel=fd.get('tel');p.obras=fd.getAll('obras')}
+  p.dni=fd.get('dni');p.cuil=fd.get('cuil');p.seg={tipo:fd.get('segtipo'),comp:fd.get('segcomp'),pol:fd.get('segpol'),venc:fd.get('segvenc')};p.arch=p.arch||{};
+  for(const k of ['dni','cuil','seg']){const v=await readFile(fd.get('f_'+k));if(v)p.arch[k]=v}}
+
+V.docs=()=>{const p=me(),is=docIssues(p);
+  return `<div class="head"><div><h1>Mis documentos</h1><p class="sub">Mantené al día tu DNI, CUIL y seguro: sin seguro vigente no se habilita el ingreso a obra.</p></div></div>
+  ${is.length?`<div class="msg bad" style="margin-bottom:16px">${is.map(x=>x[1]).join(' · ')}</div>`:'<div class="msg ok" style="margin-bottom:16px">Tu documentación está completa.</div>'}
+  <form class="card" id="docf" style="max-width:760px">${pForm(p,false)}<div class="row" style="margin-top:16px"><button class="btn pri">Guardar documentos</button></div></form>`};
+
+const GEO={in:'Simular: estoy en la obra',out:'Simular: estoy lejos',real:'GPS real'};
+function radar(o,pos){const c=140,R=118;let dot='',range=o.radio*2.2;
+  if(pos){const dy=(pos.lat-o.lat)*111320,dx=(pos.lng-o.lng)*111320*Math.cos(o.lat*Math.PI/180);range=Math.max(range,Math.hypot(dx,dy)*1.25);const k=R/range;
+    dot=`<line x1="${c}" y1="${c}" x2="${c+dx*k}" y2="${c-dy*k}" stroke="var(--mut)" stroke-dasharray="3 4"/><circle cx="${c+dx*k}" cy="${c-dy*k}" r="13" fill="${pos.ok?'var(--ok)':'var(--bad)'}" opacity=".25"/><circle cx="${c+dx*k}" cy="${c-dy*k}" r="7" fill="${pos.ok?'var(--ok)':'var(--bad)'}" stroke="var(--pan)" stroke-width="3"/>`}
+  const rr=o.radio/range*R;
+  return `<svg viewBox="0 0 280 280" class="radar" role="img" aria-label="Tu posición respecto de la obra"><circle cx="${c}" cy="${c}" r="${R}" fill="var(--soft)" stroke="var(--line)"/><circle cx="${c}" cy="${c}" r="${R/2}" fill="none" stroke="var(--line)" stroke-dasharray="2 5"/><line x1="${c}" y1="${c-R}" x2="${c}" y2="${c+R}" stroke="var(--line)"/><line x1="${c-R}" y1="${c}" x2="${c+R}" y2="${c}" stroke="var(--line)"/><circle cx="${c}" cy="${c}" r="${rr}" fill="var(--ok)" fill-opacity=".14" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4"/><rect x="${c-11}" y="${c-6}" width="22" height="16" fill="var(--acc)"/><path d="M${c-14} ${c-5}L${c} ${c-16}L${c+14} ${c-5}Z" fill="var(--ink)"/>${dot}</svg>
+  <p class="mut" style="text-align:center;margin:6px 0 0">Zona verde: radio permitido de ${o.radio} m · círculo exterior ${Math.round(range)} m</p>`}
+
+V.fichar=()=>{const r=role();const pid=r==='admin'?U.fPid:U.who;const p=per(pid);
+  const obs=S.obras.filter(o=>p.obras.includes(o.id));const last=estadoHoy(pid);const dentro=last&&last.tipo==='in';
+  let oid=dentro?last.oid:(p.obras.includes(U.fObra)?U.fObra:obs[0]?.id);const o=obra(oid);
+  const hist=S.fichajes.filter(f=>f.pid===pid&&f.ts>Date.now()-7*DAY).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  const ids=visIds();
+  return `<div class="head"><div><h1>${dentro?'Estás en '+esc(o.nombre):'Registrar ingreso'}</h1><p class="sub">${dentro?'Ingresaste a las '+ftime(last.ts)+'. Al terminar la jornada registrá el egreso.':'El ingreso se valida con tu ubicación: tenés que estar dentro del radio de la obra.'}</p></div></div>
+  <div class="fich"><section class="card">
+   ${r==='admin'?`<label>Simular fichaje de<select class="inp" data-f="fPid">${S.personas.map(x=>`<option value="${x.id}" ${x.id===pid?'selected':''}>${esc(x.nombre)} · ${x.rol}</option>`).join('')}</select></label><div style="height:12px"></div>`:''}
+   ${obs.length?`<label>Obra<select class="inp" data-f="fObra" ${dentro?'disabled':''}>${obraOpts(obs,oid)}</select></label>
+   <p class="mut" style="margin:14px 0 6px">Ubicación</p><div class="seg">${Object.entries(GEO).map(([k,l])=>`<button data-act="geo" data-id="${k}" class="${U.geo===k?'on':''}">${l}</button>`).join('')}</div>
+   ${segVencido(p)&&!dentro?`<div class="msg bad">El seguro de ${esc(p.nombre)} está vencido o no está cargado. El ingreso queda bloqueado hasta regularizarlo.</div>`:''}
+   <button class="btn ${dentro?'':'pri'} big" data-act="fichar" ${segVencido(p)&&!dentro?'disabled':''}>${dentro?'Registrar egreso':'Registrar ingreso'}</button>
+   ${U.msg?`<div class="msg ${U.msg[0]}">${esc(U.msg[1])}</div>`:''}`:'<p class="empty">No tenés obras asignadas. Pedile a la administración que te asigne una.</p>'}
+  </section><section class="card">${o?radar(o,U.pos&&U.pos.oid===o.id?U.pos:null):''}</section></div>
+  <div class="cols">
+   <section class="card"><h2>Últimos fichajes de ${esc(p.nombre.split(' ')[0])}</h2><div class="tw" style="border:0"><table><thead><tr><th>Día</th><th>Movimiento</th><th>Obra</th><th class="n">Distancia</th></tr></thead><tbody>${hist.map(f=>`<tr><td>${fdate(f.ts)} ${ftime(f.ts)}</td><td>${f.tipo==='in'?'Ingreso':'Egreso'}</td><td>${esc(obra(f.oid)?.nombre)}</td><td class="n">${f.dist} m</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin fichajes en los últimos 7 días.</td></tr>'}</tbody></table></div></section>
+   ${r!=='alb'?`<section class="card"><h2>Asistencia de hoy</h2><div class="list">${S.personas.filter(x=>x.obras.some(i=>ids.includes(i))).map(x=>{const f=estadoHoy(x.id);return `<div class="li"><div class="grow">${esc(x.nombre)}<div class="mut">${f?esc(obra(f.oid).nombre):x.rol}</div></div><span class="chip ${f?.tipo==='in'?'ok':f?'':'warn'}">${f?.tipo==='in'?'Ingresó '+ftime(f.ts):f?'Salió '+ftime(f.ts):'Sin fichar'}</span></div>`}).join('')}</div></section>`:''}
+  </div>`};
+function getPos(o){
+  if(U.geo==='real')return new Promise((res,rej)=>{if(!navigator.geolocation)return rej();navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),rej,{enableHighAccuracy:true,timeout:7000})});
+  const j=(Math.random()-.5)*.0004;return Promise.resolve(U.geo==='in'?{lat:o.lat+.00028+j,lng:o.lng-.0002+j}:{lat:o.lat+.0075,lng:o.lng+.0042});
+}
+const hav=(a,b)=>{const R=6371e3,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lng-a.lng)*t;const x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(x)))};
+
+V.tareas=()=>{const r=role(),ids=visIds();let ts=S.tareas.filter(t=>ids.includes(t.oid));if(r==='alb')ts=ts.filter(t=>t.pid===U.who);if(U.tObra)ts=ts.filter(t=>t.oid===U.tObra);
+  const hoy=iso(Date.now());
+  return `<div class="head"><div><h1>${r==='alb'?'Mis tareas':'Tareas'}</h1><p class="sub">Mové la barra para marcar el avance. ${ts.filter(t=>t.avance<100).length} tareas abiertas.</p></div><div class="row">${r!=='alb'?`<select class="inp" style="width:auto" data-f="tObra"><option value="">Todas las obras</option>${obraOpts(visObras(),U.tObra)}</select><button class="btn pri" data-act="tarea">+ Nueva tarea</button>`:''}</div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Tarea</th><th>Obra</th><th>Asignada a</th><th>Vence</th><th style="width:30%">Avance</th><th></th></tr></thead><tbody>
+  ${ts.map(t=>{const can=r!=='alb'||t.pid===U.who;const venc=t.avance<100&&t.vence<hoy;return `<tr><td><b>${esc(t.titulo)}</b></td><td>${esc(obra(t.oid)?.nombre)}</td><td>${esc(nom(t.pid))}</td><td><span class="chip ${venc?'bad':''}">${fdate(t.vence)}${venc?' · atrasada':''}</span></td><td><div class="lbl"><span>${t.avance===100?'Terminada':t.avance?'En curso':'Pendiente'}</span><b id="av_${t.id}">${t.avance}%</b></div><input type="range" min="0" max="100" step="5" value="${t.avance}" data-tarea="${t.id}" ${can?'':'disabled'} aria-label="Avance de ${esc(t.titulo)}"></td><td>${r!=='alb'?`<button class="btn sm ghost" data-act="tarea" data-id="${t.id}">Editar</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No hay tareas.</td></tr>'}
+  </tbody></table></div>`};
+
+V.gastos=()=>{const r=role(),ids=visIds();let gs=S.gastos.filter(g=>ids.includes(g.oid));if(r==='alb')gs=gs.filter(g=>g.por===U.who);
+  const tabs=[['pendiente','Por aprobar'],['aprobado','Aprobados · a pagar'],['pagado','Pagados'],['rechazado','Rechazados']];
+  const list=gs.filter(g=>g.estado===U.gTab).sort((a,b)=>b.fecha.localeCompare(a.fecha));const tot=list.reduce((a,g)=>a+g.monto,0);
+  return `<div class="head"><div><h1>Facturas y tickets</h1><p class="sub">Se cargan desde la obra, los aprueba un supervisor o la administración, y recién ahí pasan a costo de la obra.</p></div><button class="btn pri" data-act="gasto">+ Cargar comprobante</button></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="seg">${tabs.map(([k,l])=>`<button data-act="gTab" data-id="${k}" class="${U.gTab===k?'on':''}">${l} (${gs.filter(g=>g.estado===k).length})</button>`).join('')}</div><span class="mut">Total: <b class="money" style="font-size:16px">${ars(tot)}</b></span></div>
+  <div class="card list" style="padding-block:4px">${list.map(g=>`<div class="li"><button class="thumb" data-act="verImg" data-id="${g.id}" aria-label="Ver comprobante">${isImg(g.img)?`<img src="${g.img}" alt="">`:`<svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M2 1h16l6 6v22H2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h14M6 17h14M6 22h9" stroke="currentColor" stroke-width="2"/></svg>`}</button>
+   <div class="grow"><b>${esc(g.prov)}</b> <span class="chip">${esc(g.cat)}</span><div class="mut">${esc(g.tipo)} ${esc(g.nro)} · ${fdate(g.fecha)} · ${esc(obra(g.oid)?.nombre)}</div><div class="mut">Cargó ${esc(nom(g.por))}${g.aprob?' · aprobó '+esc(nom(g.aprob)):''}${g.motivo?' · Motivo: '+esc(g.motivo):''}</div></div>
+   <span class="money">${ars(g.monto)}</span>
+   <div class="row">${g.estado==='pendiente'&&r!=='alb'?`<button class="btn sm ok" data-act="aprobar" data-id="${g.id}">Aprobar</button><button class="btn sm" data-act="rechazar" data-id="${g.id}">Rechazar</button>`:''}${g.estado==='aprobado'&&r==='admin'?`<button class="btn sm pri" data-act="pagar" data-id="${g.id}">Registrar pago</button>`:''}${r==='alb'||g.estado!=='pendiente'?`<span class="chip ${chipEst[g.estado][0]}">${chipEst[g.estado][1]}</span>`:''}</div></div>`).join('')||'<p class="empty">No hay comprobantes en esta bandeja.</p>'}</div>`};
+
+V.jornales=()=>{const rows=weekCalc(U.week),d0=monday(U.week);const pend=rows.filter(x=>!x.pago);const L=['L','M','M','J','V','S'];
+  return `<div class="head"><div><h1>Jornales semanales</h1><p class="sub">Calculados desde los fichajes: jornal diario × días con ingreso. Al pagar, cada día se imputa como costo a la obra donde se fichó.</p></div>
+   <div class="row"><button class="btn" data-act="wk" data-id="-1" aria-label="Semana anterior">←</button><b style="white-space:nowrap">Semana del ${fdate(d0)} al ${fdate(d0.getTime()+5*DAY)}</b><button class="btn" data-act="wk" data-id="1" ${U.week>=0?'disabled':''} aria-label="Semana siguiente">→</button></div></div>
+  <div class="kpis" style="margin-bottom:16px"><div class="kpi"><b>${ars(rows.reduce((a,x)=>a+(x.pago?x.pago.monto:x.monto),0))}</b><span>total de la semana</span></div><div class="kpi ${pend.length?'alert':''}"><b>${ars(pend.reduce((a,x)=>a+x.monto,0))}</b><span>pendiente de pago · ${pend.length} personas</span></div><div class="kpi"><b>${rows.reduce((a,x)=>a+x.n,0)}</b><span>jornales trabajados</span></div></div>
+  <div class="tw scroll"><table class="stack"><thead><tr><th>Persona</th><th>Días</th><th class="n">Horas</th><th class="n">Jornal</th><th class="n">Total</th><th>Obras</th><th>Estado</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td><b>${esc(x.p.nombre)}</b><div class="mut">${x.p.rol}</div></td><td><div class="days">${L.map((l,i)=>`<i class="${x.dias[iso(d0.getTime()+i*DAY)]?'y':''}">${l}</i>`).join('')}</div></td><td class="n">${x.hs.toFixed(1)}</td><td class="n">${ars(x.p.jornal)}</td><td class="n"><b>${ars(x.pago?x.pago.monto:x.monto)}</b></td><td>${Object.keys(x.pago?x.pago.porObra:x.porObra).map(o=>`<span class="chip">${esc(obra(o)?.nombre)}</span>`).join('')}</td><td>${x.pago?`<span class="chip ok">Pagado ${fdate(x.pago.ts)}</span>`:`<button class="btn sm pri" data-act="pagarJ" data-id="${x.p.id}">Pagar ${ars(x.monto)}</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin fichajes esta semana.</td></tr>'}
+  </tbody></table></div>
+  ${pend.length>1?`<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn pri" data-act="pagarTodo">Pagar todos los pendientes (${ars(pend.reduce((a,x)=>a+x.monto,0))})</button></div>`:''}
+  ${U.week===0?'<p class="mut">La semana en curso sigue sumando días hasta el sábado; podés pagar adelantado si hace falta.</p>':''}`};
+
+const entChip=e=>e.estado==='pendiente'?`<span class="chip warn">${e.fecha<=iso(Date.now())?'Llega hoy':'Llega '+fdate(e.fecha)}</span>`:e.estado==='parcial'?'<span class="chip bad">Recibido con faltantes</span>':'<span class="chip ok">Recibido completo</span>';
+V.entregas=()=>{const ids=visIds();const all=S.entregas.filter(e=>ids.includes(e.oid));const list=all.filter(e=>U.eTab==='pendiente'?e.estado==='pendiente':e.estado!=='pendiente').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  return `<div class="head"><div><h1>Entregas de proveedores</h1><p class="sub">El proveedor avisa qué manda y cuándo; en obra se controla ítem por ítem y se marca como recibido.</p></div><button class="btn pri" data-act="entrega">+ Nuevo aviso de entrega</button></div>
+  <div class="seg" style="margin-bottom:14px"><button data-act="eTab" data-id="pendiente" class="${U.eTab==='pendiente'?'on':''}">Por recibir (${all.filter(e=>e.estado==='pendiente').length})</button><button data-act="eTab" data-id="rec" class="${U.eTab!=='pendiente'?'on':''}">Recibidas (${all.filter(e=>e.estado!=='pendiente').length})</button></div>
+  <div class="grid">${list.map(e=>`<article class="card"><div class="row" style="justify-content:space-between"><h3>${esc(e.prov)}</h3>${entChip(e)}</div><p class="mut" style="margin:2px 0 10px">${esc(obra(e.oid)?.nombre)} · ${fdate(e.fecha)}</p>
+   <div class="list">${e.items.map(i=>`<div class="li" style="padding:7px 0"><div class="grow">${esc(i.desc)}</div><span style="white-space:nowrap">${e.estado==='pendiente'?'':i.ok?'✓ ':'✗ '}${e.estado!=='pendiente'&&!i.ok?esc(i.rc)+' de ':''}${esc(i.cant)} ${esc(i.u)}</span></div>`).join('')}</div>
+   ${e.estado==='pendiente'?`<button class="btn ok" style="width:100%;margin-top:12px" data-act="recibir" data-id="${e.id}">Controlar y recibir en obra</button>`:`<p class="mut" style="margin:10px 0 0">Recibió ${esc(nom(e.recPor))} el ${fdate(e.recTs)} ${ftime(e.recTs)}${e.obs?' · '+esc(e.obs):''}</p>`}</article>`).join('')||'<p class="empty">No hay entregas en esta bandeja.</p>'}</div>`};
+
+V.herramientas=()=>{const ids=visIds();let hs=S.herramientas.filter(h=>ids.includes(h.oid));if(U.hObra)hs=hs.filter(h=>h.oid===U.hObra);
+  return `<div class="head"><div><h1>Herramientas</h1><p class="sub">${hs.filter(h=>h.estado==='En obra').length} en obra · ${hs.filter(h=>h.estado==='Faltante').length} faltantes · ${hs.filter(h=>h.estado==='En reparación').length} en reparación</p></div><div class="row"><select class="inp" style="width:auto" data-f="hObra"><option value="">Todas las obras</option>${obraOpts(visObras(),U.hObra)}</select><button class="btn" data-act="control">Control en obra</button><button class="btn pri" data-act="herr">+ Herramienta</button></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Herramienta</th><th>Código</th><th>Obra</th><th>Estado</th><th>Último control</th></tr></thead><tbody>
+  ${hs.map(h=>`<tr><td><b>${esc(h.nombre)}</b></td><td>${esc(h.cod)}</td><td><select class="inp" data-hobra="${h.id}" aria-label="Obra de ${esc(h.nombre)}">${obraOpts(visObras(),h.oid)}</select></td><td><select class="inp" data-hest="${h.id}" aria-label="Estado de ${esc(h.nombre)}">${HEST.map(x=>`<option ${x===h.estado?'selected':''}>${x}</option>`).join('')}</select></td><td>${fdate(h.check)} · ${esc(nom(h.por))}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin herramientas.</td></tr>'}
+  </tbody></table></div>`};
+
+/* ---------- ACCIONES ---------- */
+const A={
+  nav:id=>{U.view=id;U.msg=null;render();scrollTo(0,0)},
+  close:closeM,
+  obra:id=>{U.view='obra';U.obra=id;render();scrollTo(0,0)},
+  gTab:id=>{U.gTab=id;render()},eTab:id=>{U.eTab=id;render()},
+  wk:id=>{U.week=Math.min(0,U.week+ +id);render()},
+  geo:id=>{U.geo=id;U.pos=null;U.msg=null;render()},
+  reset:()=>modal('Restablecer datos','<p>Se borran los cambios hechos en esta demo y se vuelven a cargar los datos de ejemplo.</p>',()=>{S=seed();U.who='admin';U.view='panel';toast('Datos de ejemplo restablecidos')},'Restablecer'),
+  obraForm:id=>{const o=id?obra(id):{nombre:'',dir:'',lat:-34.6037,lng:-58.3816,radio:150,presupuesto:0,previo:0};
+    modal(id?'Editar obra':'Nueva obra',`<div class="g2"><label class="full">Nombre<input name="nombre" required value="${esc(o.nombre)}"></label><label class="full">Dirección<input name="dir" value="${esc(o.dir)}"></label><label>Latitud<input name="lat" type="number" step="any" value="${o.lat}"></label><label>Longitud<input name="lng" type="number" step="any" value="${o.lng}"></label><label>Radio para fichar (m)<input name="radio" type="number" min="20" value="${o.radio}"></label><label>Presupuesto ($)<input name="presupuesto" type="number" min="0" value="${o.presupuesto}"></label></div><p class="mut">Tip: en Google Maps, clic derecho sobre la obra copia las coordenadas.</p>`,fd=>{
+      const v={nombre:fd.get('nombre').trim(),dir:fd.get('dir'),lat:+fd.get('lat'),lng:+fd.get('lng'),radio:+fd.get('radio')||100,presupuesto:+fd.get('presupuesto')||0};if(!v.nombre){toast('Poné un nombre');return false}
+      if(id)Object.assign(o,v);else S.obras.push({id:uid(),previo:0,...v});toast(id?'Obra actualizada':'Obra creada')})},
+  asignar:id=>modal('Asignar personal',S.personas.map(p=>`<label class="ck"><input type="checkbox" name="p" value="${p.id}" ${p.obras.includes(id)?'checked':''}> ${esc(p.nombre)} <span class="mut">· ${p.rol}</span></label>`).join(''),fd=>{const sel=fd.getAll('p');S.personas.forEach(p=>{const has=p.obras.includes(id);if(sel.includes(p.id)&&!has)p.obras.push(id);if(!sel.includes(p.id)&&has)p.obras=p.obras.filter(x=>x!==id)});toast('Equipo actualizado')}),
+  persona:id=>{const p=id?per(id):{nombre:'',rol:'Albañil',jornal:52000,tel:'',obras:[],seg:{},arch:{}};
+    modal(id?'Legajo de '+p.nombre:'Nueva persona',pForm(p,true),async fd=>{await applyP(p,fd,true);if(!id){p.id=uid();S.personas.push(p)}toast('Legajo guardado')})},
+  fichar:async()=>{const pid=role()==='admin'?U.fPid:U.who,p=per(pid),last=estadoHoy(pid),dentro=last&&last.tipo==='in';
+    const oid=dentro?last.oid:(p.obras.includes(U.fObra)?U.fObra:p.obras[0]);const o=obra(oid);
+    let pos;try{pos=await getPos(o)}catch(e){U.geo='in';U.msg=['bad','No se pudo leer el GPS en esta vista (el navegador lo bloquea dentro de la demo). Pasé a modo simulado: probá de nuevo.'];render();return}
+    const dist=hav(o,pos);U.pos={...pos,oid,ok:dist<=o.radio};
+    if(dist>o.radio){U.msg=['bad',`Estás a ${dist.toLocaleString('es-AR')} m de la obra. Para fichar tenés que estar a menos de ${o.radio} m.`];render();return}
+    S.fichajes.push({id:uid(),pid,oid,tipo:dentro?'out':'in',ts:Date.now(),dist});
+    U.msg=['ok',`${dentro?'Egreso':'Ingreso'} registrado a las ${ftime(Date.now())} en ${o.nombre} (a ${dist} m).`];save();render();toast(dentro?'Egreso registrado':'Ingreso registrado')},
+  tarea:id=>{const t=id?S.tareas.find(x=>x.id===id):{titulo:'',oid:U.tObra||visIds()[0],pid:'',avance:0,vence:iso(Date.now()+7*DAY)};
+    modal(id?'Editar tarea':'Nueva tarea',`<div class="g2"><label class="full">Tarea<input name="titulo" required value="${esc(t.titulo)}" placeholder="Ej.: Revoque fino 2° piso"></label><label>Obra<select name="oid">${obraOpts(visObras(),t.oid)}</select></label><label>Asignar a<select name="pid">${S.personas.map(p=>`<option value="${p.id}" ${p.id===t.pid?'selected':''}>${esc(p.nombre)} · ${p.obras.map(o=>obra(o)?.nombre.split(' ')[0]).join(', ')}</option>`).join('')}</select></label><label>Fecha límite<input type="date" name="vence" value="${t.vence}"></label><label>Avance (%)<input type="number" name="avance" min="0" max="100" step="5" value="${t.avance}"></label></div>${id?'<label class="ck"><input type="checkbox" name="del"> Eliminar esta tarea</label>':''}`,fd=>{
+      if(fd.get('del')){S.tareas=S.tareas.filter(x=>x.id!==id);toast('Tarea eliminada');return}
+      const v={titulo:fd.get('titulo').trim(),oid:fd.get('oid'),pid:fd.get('pid'),vence:fd.get('vence'),avance:Math.max(0,Math.min(100,+fd.get('avance')||0))};if(!v.titulo){toast('Escribí la tarea');return false}
+      const p=per(v.pid);if(p&&!p.obras.includes(v.oid))p.obras.push(v.oid);
+      if(id)Object.assign(t,v);else S.tareas.push({id:uid(),...v});toast('Tarea guardada')})},
+  gasto:()=>{const obs=role()==='alb'?S.obras.filter(o=>me().obras.includes(o.id)):visObras();
+    modal('Cargar factura o ticket',`<div class="g2"><label>Obra<select name="oid">${obraOpts(obs,obs[0]?.id)}</select></label><label>Comprobante<select name="tipo">${['Factura A','Factura B','Factura C','Ticket','Remito'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Proveedor<input name="prov" required placeholder="Ej.: Corralón El Puente"></label><label>Número<input name="nro" placeholder="0001-00001234"></label><label>Categoría<select name="cat">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Fecha<input type="date" name="fecha" value="${iso(Date.now())}"></label><label>Importe total ($)<input type="number" name="monto" min="0" step="0.01" required inputmode="decimal"></label><label>Foto del comprobante<input type="file" name="img" accept="image/*,application/pdf" capture="environment"></label></div>`,async fd=>{
+      const monto=+fd.get('monto'),prov=fd.get('prov').trim();if(!prov||!monto){toast('Completá proveedor e importe');return false}
+      const img=await readFile(fd.get('img'));const auto=role()==='admin';
+      S.gastos.push({id:uid(),oid:fd.get('oid'),tipo:fd.get('tipo'),cat:fd.get('cat'),prov,nro:fd.get('nro'),fecha:fd.get('fecha'),monto,por:U.who,estado:auto?'aprobado':'pendiente',aprob:auto?'admin':undefined,img});
+      U.gTab=auto?'aprobado':'pendiente';toast(auto?'Cargado y aprobado: ya suma al costo de la obra':'Enviado para aprobación')},'Enviar')},
+  aprobar:id=>{const g=S.gastos.find(x=>x.id===id);g.estado='aprobado';g.aprob=U.who;save();render();toast(`Aprobado: ${ars(g.monto)} imputados a ${obra(g.oid).nombre}`)},
+  rechazar:id=>modal('Rechazar comprobante','<label>Motivo (lo ve quien lo cargó)<textarea name="m" rows="3" required></textarea></label>',fd=>{const g=S.gastos.find(x=>x.id===id);g.estado='rechazado';g.motivo=fd.get('m')||'Sin motivo';g.aprob=U.who;toast('Comprobante rechazado')},'Rechazar'),
+  pagar:id=>{const g=S.gastos.find(x=>x.id===id);modal('Registrar pago',`<p><b>${esc(g.prov)}</b> · ${esc(g.tipo)} ${esc(g.nro)}</p><div class="g2"><label>Importe<input class="inp" value="${ars(g.monto)}" disabled></label><label>Medio de pago<select name="medio"><option>Transferencia</option><option>Cheque</option><option>Efectivo</option><option>E-cheq</option></select></label></div><p class="mut">Esta demo solo registra el pago; no mueve dinero.</p>`,fd=>{g.estado='pagado';g.medio=fd.get('medio');toast('Pago registrado')},'Registrar pago')},
+  verImg:id=>{const g=S.gastos.find(x=>x.id===id);modal(g.prov+' · '+g.tipo,isImg(g.img)?`<img src="${g.img}" alt="Comprobante" style="width:100%;border-radius:8px">`:`<p class="empty">${g.img&&g.img.startsWith('file:')?'Archivo adjunto: '+esc(g.img.slice(5)):'Comprobante de ejemplo sin imagen. Los que cargues con foto se ven acá.'}</p>`)},
+  pagarJ:id=>{const x=weekCalc(U.week).find(r=>r.p.id===id);modal('Pagar jornales',`<p><b>${esc(x.p.nombre)}</b> · ${x.n} días × ${ars(x.p.jornal)} = <b>${ars(x.monto)}</b></p>${Object.entries(x.porObra).map(([o,m])=>`<div class="lbl"><span>Imputa a ${esc(obra(o).nombre)}</span><b>${ars(m)}</b></div>`).join('')}<p class="mut">Esta demo solo registra el pago; no mueve dinero.</p>`,()=>{S.pagos.push({id:uid(),pid:id,sem:x.sem,monto:x.monto,porObra:x.porObra,ts:Date.now()});toast('Jornal pagado e imputado a la obra')},'Registrar pago')},
+  pagarTodo:()=>{const rs=weekCalc(U.week).filter(r=>!r.pago);const t=rs.reduce((a,x)=>a+x.monto,0);modal('Pagar todos los jornales',`<p>${rs.length} personas por un total de <b>${ars(t)}</b>.</p><p class="mut">Esta demo solo registra el pago; no mueve dinero.</p>`,()=>{rs.forEach(x=>S.pagos.push({id:uid(),pid:x.p.id,sem:x.sem,monto:x.monto,porObra:x.porObra,ts:Date.now()}));toast('Jornales pagados')},'Registrar pagos')},
+  entrega:()=>modal('Nuevo aviso de entrega',`<div class="g2"><label>Proveedor<input name="prov" required></label><label>Obra destino<select name="oid">${obraOpts(visObras(),visIds()[0])}</select></label><label>Fecha estimada<input type="date" name="fecha" value="${iso(Date.now()+DAY)}"></label></div><label style="margin-top:12px">Materiales (uno por línea: cantidad, unidad, descripción)<textarea name="items" rows="5" placeholder="120 bolsas Cemento portland 50 kg&#10;6 m³ Arena gruesa"></textarea></label><label class="ck"><input type="checkbox" name="av" checked> Avisar al supervisor de la obra</label>`,fd=>{
+    const items=fd.get('items').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+(?:[.,]\d+)?)\s+(\S+)\s+(.+)$/);return m?{cant:+m[1].replace(',','.'),u:m[2],desc:m[3]}:{cant:1,u:'u',desc:l}});
+    if(!fd.get('prov').trim()||!items.length){toast('Completá proveedor y al menos un material');return false}
+    const e={id:uid(),oid:fd.get('oid'),prov:fd.get('prov').trim(),fecha:fd.get('fecha'),estado:'pendiente',items};S.entregas.push(e);U.eTab='pendiente';
+    const sup=S.personas.find(p=>p.rol==='Supervisor'&&p.obras.includes(e.oid));toast(fd.get('av')&&sup?'Aviso enviado a '+sup.nombre:'Aviso registrado')},'Enviar aviso'),
+  recibir:id=>{const e=S.entregas.find(x=>x.id===id);modal('Recibir: '+e.prov,`<p class="mut">Destildá lo que no llegó o corregí la cantidad recibida.</p>${e.items.map((i,k)=>`<div class="itm"><label class="ck"><input type="checkbox" name="ok${k}" checked> ${esc(i.desc)} <span class="mut">(${esc(i.cant)} ${esc(i.u)})</span></label><input class="inp" type="number" name="c${k}" value="${i.cant}" min="0" aria-label="Cantidad recibida de ${esc(i.desc)}"></div>`).join('')}<label style="margin-top:12px">Observaciones<textarea name="obs" rows="2" placeholder="Ej.: 5 bolsas rotas"></textarea></label><label style="margin-top:12px">Foto del remito (opcional)<input type="file" name="rem" accept="image/*" capture="environment"></label>`,fd=>{
+    let all=true;e.items.forEach((i,k)=>{i.rc=+fd.get('c'+k);i.ok=!!fd.get('ok'+k)&&i.rc>=i.cant;if(!i.ok)all=false});
+    e.estado=all?'recibido':'parcial';e.recPor=U.who;e.recTs=Date.now();e.obs=fd.get('obs');U.eTab='rec';toast(all?'Entrega recibida completa':'Recibida con faltantes')},'Confirmar recepción')},
+  herr:()=>modal('Nueva herramienta',`<div class="g2"><label>Nombre<input name="n" required></label><label>Código interno<input name="c"></label><label>Obra<select name="o">${obraOpts(visObras(),U.hObra||visIds()[0])}</select></label></div>`,fd=>{if(!fd.get('n').trim())return false;S.herramientas.push({id:uid(),nombre:fd.get('n').trim(),cod:fd.get('c'),oid:fd.get('o'),estado:'En obra',check:Date.now(),por:U.who});toast('Herramienta agregada')}),
+  control:()=>{const oid=U.hObra||visIds()[0];const hs=S.herramientas.filter(h=>h.oid===oid);
+    modal('Control de herramientas · '+obra(oid).nombre,(U.hObra?'':'<p class="mut">Elegí una obra en el filtro para controlar otra.</p>')+(hs.map(h=>`<div class="itm"><span>${esc(h.nombre)} <span class="mut">${esc(h.cod)}</span></span><select class="inp" name="e_${h.id}">${HEST.map(x=>`<option ${x===h.estado?'selected':''}>${x}</option>`).join('')}</select></div>`).join('')||'<p class="empty">No hay herramientas en esta obra.</p>'),fd=>{hs.forEach(h=>{h.estado=fd.get('e_'+h.id);h.check=Date.now();h.por=U.who});toast('Control guardado')},'Guardar control')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.closest('#ov')&&b===e.target.closest('.li'))return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id,b)}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.tarea){const l=document.getElementById('av_'+t.dataset.tarea);if(l)l.textContent=t.value+'%'}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='who'){U.who=t.value;U.msg=null;U.pos=null;U.view=NAV.find(n=>n[2].includes(role()))[0];if(role()==='alb')U.view='fichar';render();return}
+  if(t.dataset.f){U[t.dataset.f]=t.value;U.msg=null;U.pos=null;render();return}
+  if(t.dataset.tarea){const x=S.tareas.find(k=>k.id===t.dataset.tarea);x.avance=+t.value;save();render();toast('Avance actualizado: '+x.avance+'%');return}
+  if(t.dataset.hest){const h=S.herramientas.find(k=>k.id===t.dataset.hest);h.estado=t.value;h.check=Date.now();h.por=U.who;save();render();return}
+  if(t.dataset.hobra){const h=S.herramientas.find(k=>k.id===t.dataset.hobra);h.oid=t.value;save();render();toast(h.nombre+' movida a '+obra(h.oid).nombre)}});
+
+function render(){
+  const r=role(),allowed=NAV.filter(n=>n[2].includes(r));
+  if(!(U.view==='obra'&&r!=='alb')&&!allowed.find(n=>n[0]===U.view))U.view=allowed[0][0];
+  $('#who').innerHTML=`<option value="admin">Constructora (administración)</option>`+S.personas.map(p=>`<option value="${p.id}">${esc(p.nombre)} · ${p.rol}</option>`).join('');$('#who').value=U.who;
+  $('#nav').innerHTML=allowed.map(([k,l])=>`<button data-act="nav" data-id="${k}" class="${U.view===k||(U.view==='obra'&&k==='obras')?'on':''}">${l}${badge(k)}</button>`).join('');
+  $('#main').innerHTML=V[U.view]();
+  const df=$('#docf');if(df)df.onsubmit=async e=>{e.preventDefault();await applyP(me(),new FormData(df),false);save();render();toast('Documentos guardados')};
+}
+render();
+}
+</script>
+</body>
+</html>
